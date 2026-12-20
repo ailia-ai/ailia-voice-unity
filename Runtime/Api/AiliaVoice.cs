@@ -1033,12 +1033,17 @@ public class AiliaVoice
 	/**
 	* \~japanese
 	* @brief GPT-SoVITS V2 Pro向けのモデルを指定します。
+	* ONNXでリファレンスデータを作成・復元するには、vits に vits_ge.onnx を指定します。
+	* QNNまたはNeuronで合成する場合は、decoder1 にモデルファイルを指定し、decoder2 と vits を null にします。
+	* 作成専用の場合は decoder1 と decoder2 を null にし、QNNまたはNeuronでは vits に指定します。
+	* 保存したデータから合成する場合は ssl と sv を null にできます。
 	* @param net ネットワークオブジェクトポインタ
 	* @param encoder onnxファイルのパス名 (t2s_encoder.onnx)
-	* @param decoder1 onnxファイルのパス名 (t2s_fsdec.onnx)
-	* @param decoder2 onnxファイルのパス名 (t2s_sdec.onnx)
+	* @param decoder1 モデルのパス名 (t2s_fsdec.onnx、.qnn または .neuron)
+	* @param decoder2 逐次デコーダーのパス名（QNNまたはNeuronでは null）
 	* @param ssl onnxファイルのパス名 (cnhubert.onnx)
-	* @param vits onnxファイルのパス名 (vits.onnx)
+	* @param vits ONNXでは通常の合成に vits.onnx、リファレンスデータの作成・復元には vits_ge.onnx を指定します。
+	*    QNNまたはNeuronでは、作成専用の場合はモデルファイル（.qnn または .neuron）のパス、合成時は null を指定します。
 	* @param sv onnxファイルのパス名 (sv.onnx)
 	* @param chinese_bert onnxファイルのパス名 (chinese-roberta.onnx)(nullの場合はBERTを使用しない)
 	* @param vocab vocab.txtのパス名(nullの場合はBERTを使用しない)
@@ -1047,12 +1052,17 @@ public class AiliaVoice
 	*
 	* \~english
 	* @brief Set GPT-SoVITS V2 Pro models into a network instance.
+	* ONNX requires vits_ge.onnx for both reference data export and restore.
+	* For QNN or Neuron synthesis, pass the package as decoder1 and null for decoder2 and vits.
+	* For export only, pass null for both decoders. For QNN or Neuron, pass the model file as vits.
+	* To synthesize from saved data, you can pass null for both ssl and sv.
 	* @param net A network instance pointer
 	* @param encoder The path name to the onnx file (t2s_encoder.onnx)
-	* @param decoder1 The path name to the onnx file (t2s_fsdec.onnx)
-	* @param decoder2 The path name to the onnx file (t2s_sdec.onnx)
+	* @param decoder1 Model path (t2s_fsdec.onnx, .qnn or .neuron)
+	* @param decoder2 Step decoder path, or null for a .qnn or .neuron package
 	* @param ssl The path name to the onnx file (cnhubert.onnx)
-	* @param vits The path name to the onnx file (vits.onnx)
+	* @param vits For ONNX, use vits.onnx for ordinary synthesis. Reference data export and restore require vits_ge.onnx.
+	*    For QNN or Neuron, pass the .qnn or .neuron file for export only and null for synthesis.
 	* @param sv The path name to the onnx file (sv.onnx)
 	* @param chinese_bert The path name to the onnx file (chinese-roberta.onnx) (null to disable BERT)
 	* @param vocab The path name to the vocab file (vocab.txt) (null to disable BERT)
@@ -1086,10 +1096,11 @@ public class AiliaVoice
 	*   成功した場合は \ref AILIA_VOICE_STATUS_SUCCESS 、そうでなければエラーコードを返す。
 	* @details
 	*   ailia SDK 1.7.0以降が必要です。
-	*   .mlmodelcディレクトリを指定したモデルは、macOS 15以降とiOS 18以降でCore MLを使用します。他のプラットフォームと
-	*   Core MLを無効にしたビルドでは \ref AILIA_VOICE_STATUS_UNIMPLEMENTED を返します。
+	*   decoderに .qnn または .neuronを指定し、prompt、codec_embedding、talker、talker_1、code_predictorはnullにします。
+	*   .mlmodelcディレクトリを指定したモデルは、macOS 15以降とiOS 18以降でCore MLを使用します。
+	*   他のプラットフォームでは \ref AILIA_VOICE_STATUS_UNIMPLEMENTED を返します。
 	*   Core MLのTalkerは2つに分割されているため、talkerに_0.mlmodelc、talker_1に_1.mlmodelcを指定します。
-	*   ONNXのTalkerではtalker_1にnullを指定します。組み合わせが正しくない場合は \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を
+	*   ONNX、Neuron Adapter または QNNではtalker_1にnullを指定します。組み合わせが正しくない場合は \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を
 	*   返します。
 	*   ONNXとCore MLはモデルごとに混在できます。リファレンス音声のEncoderはONNXを使用してください。
 	*   Core MLのモデルは初回に開くときにOSが端末向けにコンパイルするため、1分程度かかります。2回目以降はOSの
@@ -1117,10 +1128,11 @@ public class AiliaVoice
 	*   If this function is successful, it returns  \ref AILIA_VOICE_STATUS_SUCCESS , or an error code otherwise.
 	* @details
 	*   Qwen3-TTS requires ailia SDK 1.7.0 or later.
-	*   A model given as a .mlmodelc directory uses Core ML on macOS 15+ and iOS 18+. Other platforms and builds with
-	*   Core ML disabled return \ref AILIA_VOICE_STATUS_UNIMPLEMENTED .
+	*   Pass one .qnn or .neuron as decoder and null for prompt, codec_embedding, talker, talker_1 and code_predictor.
+	*   A model given as a .mlmodelc directory uses Core ML on macOS 15+ and iOS 18+.
+	*   Other platforms return \ref AILIA_VOICE_STATUS_UNIMPLEMENTED .
 	*   The Core ML Talker is split in two: pass _0.mlmodelc as talker and _1.mlmodelc as talker_1.
-	*   Pass null as talker_1 for the ONNX Talker. Other combinations return \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT .
+	*   Pass null as talker_1 for ONNX, Neuron Adapter or QNN. Other combinations return \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT .
 	*   ONNX and Core ML can be mixed per model. Use ONNX for the encoder of the reference audio.
 	*   The OS compiles Core ML models for the device the first time they are opened, which takes about a minute. Later
 	*   opens use the OS cache. Call this function on a thread other than the UI thread.
@@ -1136,6 +1148,29 @@ public class AiliaVoice
 	[DllImport(LIBRARY_NAME, EntryPoint = "ailiaVoiceOpenQwen3TTSModelFileA", CharSet=CharSet.Ansi)]
 	public static extern int ailiaVoiceOpenQwen3TTSModelFile(IntPtr net, string encoder, string prompt, string codec_embedding, string talker, string talker_1, string code_predictor, string decoder, string vocab, string merges);
 #endif
+
+	/**
+	* \~japanese
+	* @brief モデルを開く前にMediaTekのSoC名を取得し、検出できない場合はQNNに問い合わせます。
+	* \~english
+	* @brief Detects the MediaTek SoC before model open, falling back to QNN.
+	* @param model_name Receives a library-owned string on success or NULL on failure.
+	*/
+	[DllImport(LIBRARY_NAME)]
+	public static extern int ailiaVoiceGetModelName(out IntPtr model_name);
+
+	/**
+	* \~japanese
+	* @brief モデル読込前にQNN Graph Switchingを設定します。
+	* @param net ボイスオブジェクトポインタ
+	* @param enabled 0で無効、1で有効
+	* \~english
+	* @brief Configures QNN graph switching before opening a model.
+	* @param net The voice instance
+	* @param enabled 0 to disable, 1 to enable
+	*/
+	[DllImport(LIBRARY_NAME)]
+	public static extern int ailiaVoiceSetQNNGraphSwitching(IntPtr net, uint enabled);
 
 	/**
 	* \~japanese
@@ -1574,7 +1609,7 @@ public class AiliaVoice
 	*   です。ailiaVoiceSetReferenceDataで設定すると、リファレンス音声なしで同じ音声合成ができます。リファレンス音声を
 	*   まだ計算していない場合は、ここで計算します。
 	*
-	*   Qwen3-TTSでのみ使用でき、GPT-SoVITSでは \ref AILIA_VOICE_STATUS_UNIMPLEMENTED 、Tacotron2では
+	*   Qwen3-TTSとGPT-SoVITS V2 Pro（GE版VITS）で使用できます。その他のGPT-SoVITSでは \ref AILIA_VOICE_STATUS_UNIMPLEMENTED 、Tacotron2では
 	*   \ref AILIA_VOICE_STATUS_INVALID_STATE を返します。モデルを開き、リファレンスを設定してから呼んでください。そうでない
 	*   場合と、Qwen3-TTSのストリーミングで文章を生成している間は \ref AILIA_VOICE_STATUS_INVALID_STATE を返します。
 	*
@@ -1593,7 +1628,7 @@ public class AiliaVoice
 	*   Setting it with ailiaVoiceSetReferenceData gives the same speech without the reference audio. The reference
 	*   audio is computed here if it is not yet.
 	*
-	*   It is available only for Qwen3-TTS; GPT-SoVITS returns \ref AILIA_VOICE_STATUS_UNIMPLEMENTED , and Tacotron2
+	*   Available for Qwen3-TTS and GPT-SoVITS V2 Pro with a GE-enabled VITS model. Other GPT-SoVITS variants return \ref AILIA_VOICE_STATUS_UNIMPLEMENTED , and Tacotron2
 	*   \ref AILIA_VOICE_STATUS_INVALID_STATE . Call it after opening the model and setting a reference; otherwise, and while
 	*   Qwen3-TTS streaming generates a sentence, \ref AILIA_VOICE_STATUS_INVALID_STATE is returned.
 	*
@@ -1615,8 +1650,8 @@ public class AiliaVoice
 	*   ailiaVoiceSetReferenceで設定したリファレンスと同じように使われ、リファレンス音声は不要です。
 	*   ailiaVoiceSetReferenceと同じく、モデルを開く前にも設定でき、モデルを開き直しても保持されます。
 	*
-	*   リファレンスデータは、同じサイズ(0.6B、1.7B)のQwen3-TTSのモデルで使用できます。リファレンスデータが壊れている
-	*   場合と、開いているモデルがQwen3-TTSでない場合は \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を返します。モデルを開く前に
+	*   同じGPT-SoVITS V2 Proモデル（GE版VITS）または同じサイズのQwen3-TTSで使用できます。リファレンスデータが壊れている
+	*   場合と、開いているモデルと種類が異なる場合は \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を返します。モデルを開く前に
 	*   設定した場合は、音声合成のときにモデルの種類を確認し、違う場合は \ref AILIA_VOICE_STATUS_INVALID_STATE を返します。
 	*   Qwen3-TTSのストリーミングで文章を生成している間は \ref AILIA_VOICE_STATUS_INVALID_STATE を返します。
 	*
@@ -1631,8 +1666,8 @@ public class AiliaVoice
 	*   It is used in the same way as a reference set with ailiaVoiceSetReference, but needs no reference audio. As with
 	*   ailiaVoiceSetReference, it can be set before opening the model and is kept when a model is opened again.
 	*
-	*   The reference data is for a Qwen3-TTS model of the same size (0.6B, 1.7B). \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT is
-	*   returned for broken reference data and when the open model is not Qwen3-TTS. When the data is set before opening
+	*   Use the same GPT-SoVITS V2 Pro model (GE-enabled VITS) or the same size of Qwen3-TTS. \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT is
+	*   returned for broken reference data and when the model types differ. When the data is set before opening
 	*   the model, the model type is checked at synthesis, which returns \ref AILIA_VOICE_STATUS_INVALID_STATE for another type.
 	*   \ref AILIA_VOICE_STATUS_INVALID_STATE is also returned while Qwen3-TTS streaming generates a sentence.
 	*/

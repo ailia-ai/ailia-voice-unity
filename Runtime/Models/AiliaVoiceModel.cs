@@ -362,11 +362,16 @@ public class AiliaVoiceModel : IDisposable
 	/**
 	* \~japanese
 	* @brief GPT-SoVITS V2 Proモデルを指定します。
+	* ONNXでリファレンスデータを作成・復元するには、vits に vits_ge.onnx を指定します。
+	* QNNまたはNeuronで合成する場合は、decoder1 にモデルファイルを指定し、decoder2 と vits を null にします。
+	* 作成専用の場合は decoder1 と decoder2 を null にし、QNNまたはNeuronでは vits に指定します。
+	* 保存したデータから合成する場合は ssl と sv を null にできます。
 	* @param encoder onnxファイルのパス名
-	* @param decoder1 onnxファイルのパス名
-	* @param decoder2 onnxファイルのパス名
+	* @param decoder1 モデルのパス名 (t2s_fsdec.onnx、.qnn または .neuron)
+	* @param decoder2 逐次デコーダーのパス名（QNNまたはNeuronでは null）
 	* @param ssl onnxファイルのパス名
-	* @param vits onnxファイルのパス名
+	* @param vits ONNXでは通常の合成に vits.onnx、リファレンスデータの作成・復元には vits_ge.onnx を指定します。
+	*    QNNまたはNeuronでは、作成専用の場合はモデルファイル（.qnn または .neuron）のパス、合成時は null を指定します。
 	* @param sv onnxファイルのパス名
 	* @param chinese_bert chinese-roberta.onnxファイルのパス名（nullの場合、中国語BERTを使用しない）
 	* @param vocab vocab.txtファイルのパス名（nullの場合、中国語BERTを使用しない）
@@ -375,11 +380,16 @@ public class AiliaVoiceModel : IDisposable
 	*
 	* \~english
 	* @brief Open GPT-SoVITS V2 Pro model.
+	* ONNX requires vits_ge.onnx for both reference data export and restore.
+	* For QNN or Neuron synthesis, pass the package as decoder1 and null for decoder2 and vits.
+	* For export only, pass null for both decoders. For QNN or Neuron, pass the model file as vits.
+	* To synthesize from saved data, you can pass null for both ssl and sv.
 	* @param encoder The path name to the onnx file
-	* @param decoder1 The path name to the onnx file
-	* @param decoder2 The path name to the onnx file
+	* @param decoder1 Model path (t2s_fsdec.onnx, .qnn or .neuron)
+	* @param decoder2 Step decoder path, or null for a .qnn or .neuron package
 	* @param ssl The path name to the onnx file
-	* @param vits The path name to the onnx file
+	* @param vits For ONNX, use vits.onnx for ordinary synthesis. Reference data export and restore require vits_ge.onnx.
+	*    For QNN or Neuron, pass the .qnn or .neuron file for export only and null for synthesis.
 	* @param sv The path name to the onnx file
 	* @param chinese_bert The path name to the chinese-roberta.onnx file (null to disable Chinese BERT)
 	* @param vocab The path name to the vocab.txt file (null to disable Chinese BERT)
@@ -406,7 +416,7 @@ public class AiliaVoiceModel : IDisposable
 	* @param prompt onnxファイルのパス名 (qwen3_tts_prompt_*.onnx)
 	* @param codec_embedding onnxファイルのパス名 (qwen3_tts_codec_embedding_*.onnx)
 	* @param talker Talkerのパス名 (ONNX: qwen3_tts_talker_*_static_fp16.onnx、Core ML: qwen3_tts_talker_*_0.mlmodelc)
-	* @param talker_1 Core MLのTalkerの後半のパス名 (qwen3_tts_talker_*_1.mlmodelc)。ONNXのTalkerの場合はnull
+	* @param talker_1 Core MLのTalkerの後半のパス名 (qwen3_tts_talker_*_1.mlmodelc)。ONNX、Neuron Adapter または QNNの場合はnull
 	* @param code_predictor onnxファイルのパス名 (qwen3_tts_code_predictor_*.onnx)
 	* @param decoder onnxファイルのパス名 (qwen3_tts_decoder_window_*.onnx)
 	* @param vocab vocab.jsonファイルのパス名
@@ -415,6 +425,7 @@ public class AiliaVoiceModel : IDisposable
 	*   成功した場合はtrue、失敗した場合はfalseを返す。
 	* @details
 	*   ailia SDK 1.7.0以降とailia Tokenizerが必要です。
+	*   QNNまたはNeuronではdecoderに .qnn または .neuron を指定し、prompt、codec_embedding、talker、talker_1、code_predictorはnullにします。
 	*   macOS 15以降とiOS 18以降では、.mlmodelcディレクトリを指定するとCore MLで推論します。
 	*   Core MLのTalkerは2つに分割されているため、talkerに_0.mlmodelc、talker_1に_1.mlmodelcを指定します。
 	*   Core MLのモデルは初回に開くときにOSが端末向けにコンパイルするため1分程度かかり、2回目以降はOSのキャッシュを
@@ -427,7 +438,7 @@ public class AiliaVoiceModel : IDisposable
 	* @param prompt The path name to the onnx file (qwen3_tts_prompt_*.onnx)
 	* @param codec_embedding The path name to the onnx file (qwen3_tts_codec_embedding_*.onnx)
 	* @param talker The path name to the Talker (ONNX: qwen3_tts_talker_*_static_fp16.onnx, Core ML: qwen3_tts_talker_*_0.mlmodelc)
-	* @param talker_1 The path name to the second part of the Core ML Talker (qwen3_tts_talker_*_1.mlmodelc), or null for the ONNX Talker
+	* @param talker_1 The path to the second part of the Core ML Talker, or null for ONNX, Neuron Adapter or QNN
 	* @param code_predictor The path name to the onnx file (qwen3_tts_code_predictor_*.onnx)
 	* @param decoder The path name to the onnx file (qwen3_tts_decoder_window_*.onnx)
 	* @param vocab The path name to the vocab.json file
@@ -436,6 +447,7 @@ public class AiliaVoiceModel : IDisposable
 	*   If this function is successful, it returns  true  , or  false  otherwise.
 	* @details
 	*   Requires ailia SDK 1.7.0 or later and ailia Tokenizer.
+	*   For QNN or Neuron, pass only decoder and set prompt, codec_embedding, talker, talker_1 and code_predictor to null.
 	*   On macOS 15+ and iOS 18+, a .mlmodelc directory selects Core ML. The Core ML Talker is split in two:
 	*   pass _0.mlmodelc as talker and _1.mlmodelc as talker_1.
 	*   The OS compiles Core ML models for the device the first time they are opened, which takes about a minute;
@@ -454,6 +466,34 @@ public class AiliaVoiceModel : IDisposable
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	* \~japanese
+	* @brief モデルを開く前にMediaTekのSoC名を取得し、検出できない場合はQNNに問い合わせます。
+	* \~english
+	* @brief Detects the MediaTek SoC before model open, falling back to QNN.
+	* @return The SoC selector (e.g. mt6991) or null if detection fails.
+	*/
+	public static string GetModelName(){
+		int status = AiliaVoice.ailiaVoiceGetModelName(out IntPtr name);
+		return status == 0 ? Marshal.PtrToStringAnsi(name) : null;
+	}
+
+	/**
+	* \~japanese
+	* @brief モデル読込前にQNN Graph Switchingを設定します。
+	* @param enabled trueで有効
+	* \~english
+	* @brief Configures QNN graph switching before opening a model.
+	* @param enabled true to enable
+	*/
+	public bool SetQNNGraphSwitching(bool enabled){
+		int status = AiliaVoice.ailiaVoiceSetQNNGraphSwitching(net, enabled ? 1u : 0u);
+		if (status != 0 && debug_log){
+			Debug.Log("ailiaVoiceSetQNNGraphSwitching failed " + status);
+		}
+		return status == 0;
 	}
 
 	/**
@@ -1016,7 +1056,7 @@ public class AiliaVoiceModel : IDisposable
 	*   成功した場合はリファレンスデータ、失敗した場合はnullを返す。
 	* @details
 	*   リファレンスデータは、SetReferenceで設定したリファレンス音声から、開いているモデルが計算した結果です。
-	*   SetReferenceDataで設定すると、リファレンス音声なしで同じ音声合成ができます。Qwen3-TTSでのみ使用できます。
+	*   SetReferenceDataで設定すると、リファレンス音声なしで同じ音声合成ができます。Qwen3-TTSとGPT-SoVITS V2 Pro（GE版VITS）で使用できます。
 	*   リファレンスデータに含まれる情報は、AiliaVoice.ailiaVoiceGetReferenceDataを参照してください。
 	*
 	* \~english
@@ -1025,7 +1065,7 @@ public class AiliaVoiceModel : IDisposable
 	*   If this function is successful, it returns the reference data, or  null  otherwise.
 	* @details
 	*   The reference data is what the open model computed from the reference audio of SetReference. Set with
-	*   SetReferenceData, it synthesizes the same speech without the reference audio. Available only for Qwen3-TTS.
+	*   SetReferenceData, it synthesizes the same speech without the reference audio. Available for Qwen3-TTS and GPT-SoVITS V2 Pro with a GE-enabled VITS model.
 	*   See AiliaVoice.ailiaVoiceGetReferenceData for what the reference data contains.
 	*/
 	public byte[] GetReferenceData(){
@@ -1055,8 +1095,8 @@ public class AiliaVoiceModel : IDisposable
 	* @return
 	*   成功した場合はtrue、失敗した場合はfalseを返す。
 	* @details
-	*   SetReferenceの代わりに使い、リファレンス音声は不要です。モデルを開く前にも設定できます。同じサイズの
-	*   Qwen3-TTSのモデルで取得したデータを使ってください。
+	*   SetReferenceの代わりに使い、リファレンス音声は不要です。モデルを開く前にも設定できます。
+	*   同じGPT-SoVITS V2 Proモデル（GE版VITS）または同じサイズのQwen3-TTSで取得したデータを使ってください。
 	*   詳細はAiliaVoice.ailiaVoiceSetReferenceDataを参照してください。
 	*
 	* \~english
@@ -1066,7 +1106,7 @@ public class AiliaVoiceModel : IDisposable
 	*   If this function is successful, it returns  true  , or  false  otherwise.
 	* @details
 	*   Used in place of SetReference, without the reference audio. It can be set before opening the model. Use data
-	*   from a Qwen3-TTS model of the same size.
+	*   from the same GPT-SoVITS V2 Pro model (GE-enabled VITS) or a Qwen3-TTS model of the same size.
 	*   See AiliaVoice.ailiaVoiceSetReferenceData for details.
 	*/
 	public bool SetReferenceData(byte[] data){
