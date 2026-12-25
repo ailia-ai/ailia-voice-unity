@@ -160,6 +160,22 @@ public class AiliaVoice
 	*/
 	public const Int32 AILIA_VOICE_FLAG_NONE = (0);
 
+	/**
+	* \~japanese
+	* @brief 既定の推論方式を使用します。
+	* \~english
+	* @brief Use the default inference path.
+	*/
+	public const Int32 AILIA_VOICE_QUANTIZATION_NONE = (0);
+
+	/**
+	* \~japanese
+	* @brief INT8 量子化を使用します。
+	* \~english
+	* @brief Use INT8 quantization.
+	*/
+	public const Int32 AILIA_VOICE_QUANTIZATION_INT8 = (1);
+
 	/*
 	* \~japanese
 	* ailia Voiceの関数はAILIA_VOICE_STATUS_*を返します。ailia SDK、ailia Audio、ailia Tokenizerと共通のステータスは
@@ -790,6 +806,28 @@ public class AiliaVoice
 
 	/**
 	* \~japanese
+	* @brief GPT-SoVITS V2 Pro / Qwen3-TTS（0.6B、1.7B）の ONNX モデルの量子化モードを設定します。
+	* @param net インスタンス
+	* @param mode AILIA_VOICE_QUANTIZATION_NONE（既定値）または AILIA_VOICE_QUANTIZATION_INT8
+	* @return 成功時は AILIA_VOICE_STATUS_SUCCESS。INT8 を利用できない環境では AILIA_VOICE_STATUS_UNIMPLEMENTED。
+	* @details
+	*   ailiaVoiceCreate の後、モデルを開く前に呼び出します。INT8 では AILIA_ENVIRONMENT_ID_AUTO で
+	*   利用可能なアクセラレータと CPU を併用し、CPU 環境を指定した場合は CPU のみを使用します。
+	*
+	* \~english
+	* @brief Set the quantization mode for GPT-SoVITS V2 Pro / Qwen3-TTS (0.6B and 1.7B) ONNX models.
+	* @param net Instance
+	* @param mode AILIA_VOICE_QUANTIZATION_NONE (default) or AILIA_VOICE_QUANTIZATION_INT8
+	* @return AILIA_VOICE_STATUS_SUCCESS on success or AILIA_VOICE_STATUS_UNIMPLEMENTED if INT8 is unavailable.
+	* @details
+	*   Call after ailiaVoiceCreate and before opening a model. With INT8, AILIA_ENVIRONMENT_ID_AUTO
+	*   uses available accelerators alongside the CPU. Selecting the CPU environment disables acceleration.
+	*/
+	[DllImport(LIBRARY_NAME)]
+	public static extern int ailiaVoiceSetQuantizationMode(IntPtr net, int mode);
+
+	/**
+	* \~japanese
 	* @brief ユーザ辞書を指定します。
 	* @param net ネットワークオブジェクトポインタ
 	* @param dictionary_path ユーザ辞書ファイルのパス名
@@ -1275,17 +1313,18 @@ public class AiliaVoice
 	* @return
 	*   成功した場合は \ref AILIA_VOICE_STATUS_SUCCESS 、そうでなければエラーコードを返す。
 	* @details
-	*   負の値の場合は \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を返します。
-	*   生成のたびに乱数をシードから始めるため、同じ入力と設定からは同じ出力になります。別の出力にしたい場合は、
-	*   別のシードを設定してください。生成し直す場合( \ref AILIA_VOICE_STATUS_EOS_NOT_REACHED を参照)も、同じ入力と
-	*   設定からは同じ出力になります。ストリーミングでは、文章ごとにシードから乱数を始めます。
-	*   設定はモデルを開き直しても保持されます。次のailiaVoiceInferenceから使用します。ストリーミングでは、次に
-	*   生成を始める文章から使用します。
+	*   負の値を指定すると \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT を返します。
+	*   Qwen3-TTSでは、次のailiaVoiceInference呼び出しから、生成ごとに指定したシードで乱数を初期化します。
+	*   ストリーミングでは次の文章から設定を適用し、文章ごとに乱数を初期化します。
+	*   設定はモデルを開き直しても保持されます。
+	*
+	*   EOSに達せず生成し直す場合は、指定したシードと再試行回数から新しいシードを計算します。
+	*   同じ入力と設定で再度生成すると、再試行時のシードも同じになります。
+	*   詳細は \ref AILIA_VOICE_STATUS_EOS_NOT_REACHED を参照してください。
 	*
 	*   各モデルでの用途は次のとおりです。
 	*   - Qwen3-TTS:TalkerとCode Predictorのサンプリングに使用します。
-	*   - GPT-SoVITS(V1、V2、V3、V2 Pro):使用しません。乱数はモデルの中で決まり、設定できません。プロセスを
-	*     起動するたびに同じ乱数から始まり、推論のたびに変わります。
+	*   - GPT-SoVITS(V1、V2、V3、V2 Pro):使用しません。
 	*   - Tacotron2:使用しません。
 	*
 	* \~english
@@ -1295,18 +1334,18 @@ public class AiliaVoice
 	* @return
 	*   If this function is successful, it returns  \ref AILIA_VOICE_STATUS_SUCCESS , or an error code otherwise.
 	* @details
-	*   \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT is returned for a negative value.
-	*   Every generation starts its random numbers from the seed, so the same input and settings give the same output.
-	*   Set another seed for another output. Generations run again (see \ref AILIA_VOICE_STATUS_EOS_NOT_REACHED ) also
-	*   give the same output for the same input and settings. In streaming, each sentence starts its random numbers
-	*   from the seed.
-	*   The setting is kept when a model is opened again. It applies from the next ailiaVoiceInference, and in streaming
-	*   from the next sentence that starts generating.
+	*   \ref AILIA_VOICE_STATUS_INVALID_ARGUMENT is returned for a negative seed.
+	*   Qwen3-TTS uses the specified seed at the start of each generation, beginning with the next
+	*   ailiaVoiceInference call. In streaming mode, it resets the seed for each sentence, starting with
+	*   the next sentence. The setting persists when the model is reopened.
 	*
-	*   How each model uses it:
-	*   - Qwen3-TTS: the sampling of the Talker and the Code Predictor.
-	*   - GPT-SoVITS (V1, V2, V3, V2 Pro): not used. Their random numbers are internal to the models and cannot be set.
-	*     They start from the same numbers every time the process starts, and change with every inference.
+	*   If generation does not reach EOS, each retry uses a seed derived from the specified seed and
+	*   the retry number. Repeating the same input and settings reproduces the sequence of retry seeds.
+	*   See \ref AILIA_VOICE_STATUS_EOS_NOT_REACHED for details.
+	*
+	*   How each model uses the seed:
+	*   - Qwen3-TTS: sampling for the Talker and Code Predictor.
+	*   - GPT-SoVITS (V1, V2, V3, V2 Pro): not used.
 	*   - Tacotron2: not used.
 	*/
 	[DllImport(LIBRARY_NAME)]

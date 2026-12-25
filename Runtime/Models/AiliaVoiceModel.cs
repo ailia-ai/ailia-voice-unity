@@ -482,6 +482,24 @@ public class AiliaVoiceModel : IDisposable
 
 	/**
 	* \~japanese
+	* @brief Create の後、モデルを開く前に量子化モードを設定します。
+	* @param mode AILIA_VOICE_QUANTIZATION_NONE（既定値）または AILIA_VOICE_QUANTIZATION_INT8
+	* @return 成功した場合は true を返します。
+	* \~english
+	* @brief Sets the quantization mode after Create and before opening a model.
+	* @param mode AILIA_VOICE_QUANTIZATION_NONE (default) or AILIA_VOICE_QUANTIZATION_INT8
+	* @return true on success.
+	*/
+	public bool SetQuantizationMode(int mode){
+		int status = AiliaVoice.ailiaVoiceSetQuantizationMode(net, mode);
+		if (status != 0 && debug_log){
+			Debug.Log("ailiaVoiceSetQuantizationMode failed " + status);
+		}
+		return status == 0;
+	}
+
+	/**
+	* \~japanese
 	* @brief モデル読込前にQNN Graph Switchingを設定します。
 	* @param enabled trueで有効
 	* \~english
@@ -754,8 +772,8 @@ public class AiliaVoiceModel : IDisposable
 	* @return
 	*   成功した場合はtrue、失敗した場合はfalseを返す。
 	* @details
-	*   Qwen3-TTSで使用できます。生成のたびに乱数をシードから始めるため、同じ入力と設定からは同じ出力になります。
-	*   別の出力にしたい場合は、別のシードを設定してください。SetMaxRetryCountで生成し直す場合も再現します。
+	*   Qwen3-TTSでは、文章ごとに指定したシードでTalkerとCode Predictorの乱数を初期化します。
+	*   SetMaxRetryCountで生成し直す場合は、指定したシードと再試行回数からシードを決めます。
 	*   詳細はAiliaVoice.ailiaVoiceSetSeedを参照してください。
 	*
 	* \~english
@@ -764,9 +782,8 @@ public class AiliaVoiceModel : IDisposable
 	* @return
 	*   If this function is successful, it returns  true  , or  false  otherwise.
 	* @details
-	*   Supported by Qwen3-TTS. Every generation starts its random numbers from the seed, so the same input and
-	*   settings give the same output. Set another seed for another output. The retries of SetMaxRetryCount are
-	*   reproducible too.
+	*   Qwen3-TTS initializes the Talker and Code Predictor with this seed for each sentence.
+	*   Each retry uses a seed derived from the specified seed and the retry number.
 	*   See AiliaVoice.ailiaVoiceSetSeed for details.
 	*/
 	public bool SetSeed(int seed){
